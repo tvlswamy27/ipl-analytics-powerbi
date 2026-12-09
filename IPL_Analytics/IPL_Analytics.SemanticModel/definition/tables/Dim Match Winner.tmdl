@@ -17,18 +17,23 @@ table 'Dim Match Winner'
 
 		annotation SummarizationSetBy = Automatic
 
-	column 'Team Color' = SWITCH('Dim Match Winner'[team_name], "Mumbai Indians", "#004BA0", "Chennai Super Kings", "#F9CD05", "Royal Challengers Bangalore", "#D1171B", "Royal Challengers Bengaluru", "#D1171B", "Kolkata Knight Riders", "#3A225D", "Sunrisers Hyderabad", "#F26522", "Punjab Kings", "#ED1B24", "Kings XI Punjab", "#ED1B24", "Delhi Capitals", "#17479E", "Delhi Daredevils", "#17479E", "Rajasthan Royals", "#EA1A85", "Gujarat Titans", "#1C2C5B", "Lucknow Super Giants", "#00A6E0", "#808080")
+	column 'Team Color' = SWITCH('Dim Match Winner'[team_name], "Mumbai Indians", "#004BA0", "Chennai Super Kings", "#F9CD05", "Royal Challengers Bangalore", "#D1171B", "Royal Challengers Bengaluru", "#D1171B", "Kolkata Knight Riders", "#3A225D", "Sunrisers Hyderabad", "#F26522", "Punjab Kings", "#ED1B24", "Kings XI Punjab", "#ED1B24", "Delhi Capitals", "#17479E", "Delhi Daredevils", "#17479E", "Rajasthan Royals", "#EA1A85", "Gujarat Titans", "#1C2C5B", "Lucknow Super Giants", "#00A6E0", "Deccan Chargers", "#5E7FB5", "Gujarat Lions", "#E04F16", "Kochi Tuskers Kerala", "#6B2C8F", "Pune Warriors", "#1F9FA8", "Rising Pune Supergiant", "#6F61AC", "Rising Pune Supergiants", "#6F61AC", "#808080")
 		dataType: string
 		lineageTag: a5d71186-9b52-4aaa-b675-1b9ead52c3af
 		summarizeBy: none
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Short Name' = SWITCH('Dim Match Winner'[team_id], 1, "RCB", 2, "SRH", 3, "MI", 4, "RPS", 5, "GL", 6, "KKR", 129, "CSK", 134, "RR", 252, "DC", 494, "PBKS", 614, "LSG", 615, "GT", 1068, "DCH", 1414, "KTK", 1419, "PWI", 3604, "RPS", "Other")
+		dataType: string
+		lineageTag: 2c6c874e-df6a-5ce2-b607-5220dbb01a90
+		summarizeBy: none
+
 	partition 'Dim Match Winner' = m
 		mode: import
 		source =
 				let
-				    Source = Csv.Document(File.Contents(WorkspaceDataPath & "teams_data.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Source = Csv.Document(File.Contents(DataFolder & "teams_data.csv"),[Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
 				    PromotedHeaders = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
 				    ChangedType = Table.TransformColumnTypes(PromotedHeaders,{{"team_id", Int64.Type}, {"team_name", type text}})
 				in

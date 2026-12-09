@@ -8,10 +8,10 @@ The project is saved in the modern Power BI Project (`.pbip`) format, utilizing 
 ---
 
 ## 🌟 Project Highlights
-* **Five Interactive Report Pages:** Dedicated views for Season Story, Team Room, Player Lab, Venues & Toss, and Ball-by-Ball analysis.
+* **Six Interactive, Colour-Themed Report Pages:** Season Stats, Team Stats, Player Profile, Head-to-Head, Venues & Toss and Match Phases. Team Stats and Head-to-Head recolour themselves (banner, cards, charts, tables, slicers) to the selected franchise, and Head-to-Head shows Team B in its own colours.
 * **Granular Ball-by-Ball Analysis:** Deep dive into over-wise runs, wickets, extras, and specific batter-vs-bowler matchups.
 * **Role-Playing Dimensions:** Advanced data modeling utilizing inactive relationships for versatile team and player analysis (e.g., batting team vs. bowling team, batter vs. bowler).
-* **Portable Data Sources:** Uses a configurable Power Query parameter (`WorkspaceDataPath`) to allow seamless dataset loading across different local environments.
+* **Portable Data Sources:** Uses a configurable Power Query parameter (`DataFolder`) to allow seamless dataset loading across different local environments.
 * **Developer-Friendly Format:** Fully tracks PBIP, TMDL, and PBIR metadata in GitHub instead of relying entirely on monolithic binary `.pbix` blobs.
 
 ---
@@ -20,11 +20,12 @@ The project is saved in the modern Power BI Project (`.pbip`) format, utilizing 
 
 | Page | Purpose | Key Analyses |
 | :--- | :--- | :--- |
-| **Season Story** | High-level summary of IPL history and scoring trends. | Matches played, total runs, average 1st/2nd innings scores, wins by team, and batting-first vs. chasing success rates. |
-| **Team Room** | Franchise performance and head-to-head records. | Win percentages, toss win impact, head-to-head (Team A vs Team B) records, and overall team performance tables. |
-| **Player Lab** | Individual batting and bowling profiles. | Career runs, batting average, strike rate, centuries/fifties, top run scorers, top wicket-takers, and strike rate vs. average scatter plots. |
+| **Season Stats** | High-level summary of IPL history and scoring trends. | Matches played, total runs, average 1st/2nd innings scores, wins by team, and batting-first vs. chasing success rates. |
+| **Team Stats** | Franchise performance and head-to-head records. | Win percentages, toss win impact, head-to-head (Team A vs Team B) records, and overall team performance tables. |
+| **Player Profile** | Individual batting and bowling profiles. | Career runs, batting average, strike rate, centuries/fifties, top run scorers, top wicket-takers, and strike rate vs. average scatter plots. |
+| **Head-to-Head** | Any franchise vs any opponent, in both teams' colours. | Meetings, wins for each side, win %, wins by season and ground, top run scorers and wicket-takers in the rivalry, match list. |
 | **Venues & Toss** | Ground scoring patterns and toss decision impacts. | Matches by venue, average first innings score per venue, toss decisions (bat vs. field), and win margins (runs vs. wickets). |
-| **Ball-by-Ball** | Granular delivery-level and over-level insights. | Over-wise runs/wickets, economy rates, extras (wides/no-balls), dismissal types, and batter hand vs. bowler type analysis. |
+| **Match Phases** | Granular delivery-level and over-level insights. | Over-wise runs/wickets, economy rates, extras (wides/no-balls), dismissal types, and batter hand vs. bowler type analysis. |
 
 ---
 
@@ -59,7 +60,7 @@ The semantic model follows a strictly structured Star Schema consisting of two f
 **Architecture Flow:**
 ```mermaid
 graph LR
-    A[Source CSVs] -->|Power Query| B[WorkspaceDataPath Parameter]
+    A[Source CSVs] -->|Power Query| B[DataFolder Parameter]
     B --> C[Power BI Semantic Model]
     C -->|DAX Measures| D[Interactive Report Pages]
 ```
@@ -92,9 +93,9 @@ The model includes over 30 custom DAX measures categorized for analytical depth:
 │   └── ...
 ├── IPL_Analytics/
 │   ├── IPL_Analytics.pbip              # Power BI Project entry point
-│   ├── IPL_Analytics.pbix              # Compiled Power BI binary
 │   ├── IPL_Analytics.Report/           # PBIR visual definitions
 │   └── IPL_Analytics.SemanticModel/    # TMDL data model and parameters
+├── validate_data.py                    # Data integrity checks on the CSVs
 └── README.md
 ```
 
@@ -116,10 +117,10 @@ To clone and run this project on your local machine:
    Navigate to the `IPL_Analytics/` folder and double-click `IPL_Analytics.pbip` to open it in Power BI Desktop.
 3. **Configure the Data Path:**
    * In Power BI Desktop, go to **Home** > **Transform data** > **Edit parameters**.
-   * Update the `WorkspaceDataPath` parameter to point to the `data/` folder on your local machine (e.g., `C:\YourFolder\ipl-analytics-powerbi\data\`). Ensure the path ends with a backslash `\`.
+   * Update the `DataFolder` parameter to point to the `data/` folder on your local machine (e.g., `C:\YourFolder\ipl-analytics-powerbi\data\`). Ensure the path ends with a backslash `\`.
 4. **Refresh the Model:**
    * Click **Apply Changes** and then click **Refresh** on the Home ribbon to load the CSV data into the model.
-   * Verify that the visuals load on all five report pages.
+   * Verify that the visuals load on all six report pages.
 5. **Save:** Save your local changes if required.
 
 ---
@@ -143,7 +144,7 @@ To clone and run this project on your local machine:
 ---
 
 ## 🧠 Project Learnings
-* **Configurable Data Environments:** Successfully replaced hardcoded absolute file paths with a dynamic Power Query `WorkspaceDataPath` parameter, allowing for seamless GitHub collaboration and portability.
+* **Configurable Data Environments:** Successfully replaced hardcoded absolute file paths with a dynamic Power Query `DataFolder` parameter, allowing for seamless GitHub collaboration and portability.
 * **Advanced DAX & Role-Playing Dimensions:** Implemented complex `USERELATIONSHIP()` calculations to handle scenarios where multiple columns in a fact table (like batting team vs. bowling team) needed to interact with a single dimension table.
 * **PBIP & TMDL Workflows:** Transitioned from a monolithic `.pbix` workflow to a source-control-friendly `.pbip` architecture, isolating report layout (PBIR) from the semantic model (TMDL).
 

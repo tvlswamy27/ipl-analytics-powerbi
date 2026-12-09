@@ -10,7 +10,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBIDesktopVersion = 2.142.928.0 (25.04)+de52df9f0bb74ad93a80d89c52d63fe6d07e0e1b
 
-annotation PBI_QueryOrder = ["WorkspaceDataPath","Fact Match","Fact Ball","Dim Team","Dim Match Winner","Dim Opponent","Dim Player","Dim Match Player","Dim Venue","Dim Season"]
+annotation PBI_QueryOrder = ["DataFolder","Fact Match","Fact Ball","Dim Team","Dim Match Winner","Dim Opponent","Dim Player","Dim Match Player","Dim Venue","Dim Season","Season Picker"]
 
 annotation PBI_ProTooling = ["DevMode"]
 
@@ -25,6 +25,7 @@ ref table 'Dim Venue'
 ref table 'Dim Season'
 ref table 'Dim Date'
 ref table _Measures
+ref table 'Season Picker'
 
 ref cultureInfo en-US
 

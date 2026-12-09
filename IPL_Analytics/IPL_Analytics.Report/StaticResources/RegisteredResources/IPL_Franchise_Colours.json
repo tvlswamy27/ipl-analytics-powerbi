@@ -1,0 +1,37 @@
+{
+  "name": "IPL Franchise Colours",
+  "dataColors": [
+    "#004BA0",
+    "#F9CD05",
+    "#D1171B",
+    "#3A225D",
+    "#F26522",
+    "#ED1B24",
+    "#17479E",
+    "#EA1A85",
+    "#1C2C5B",
+    "#00A6E0",
+    "#5E7FB5",
+    "#E04F16",
+    "#6B2C8F",
+    "#1F9FA8"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1F2937",
+  "tableAccent": "#19388A",
+  "good": "#1E7B34",
+  "neutral": "#F4A51C",
+  "bad": "#D1171B",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#111827"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#374151"
+    }
+  }
+}

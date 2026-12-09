@@ -6,92 +6,147 @@ table _Measures
 		displayFolder: 01 - Match
 		lineageTag: 03fdcf8d-4b20-4789-92c1-5561ad716c44
 
-	measure 'Completed Matches' = CALCULATE([Total Matches], 'Fact Match'[result] <> "no result")
+	/// Matches with a result (ties decided by super over count as results).
+	measure 'Completed Matches' = CALCULATE([Total Matches], KEEPFILTERS('Fact Match'[result] <> "no result"))
 		formatString: #,##0
 		displayFolder: 01 - Match
 		lineageTag: 81943c04-6384-4dcc-b5ca-6a1df2b3b103
 
-	measure 'Tied Matches' = CALCULATE([Total Matches], 'Fact Match'[result] = "tie")
+	measure 'Tied Matches' = CALCULATE([Total Matches], KEEPFILTERS('Fact Match'[result] = "tie"))
 		formatString: #,##0
 		displayFolder: 01 - Match
 		lineageTag: 14029b18-1ab3-4903-bc75-51abd69f992a
 
-	measure 'No Result Matches' = CALCULATE([Total Matches], 'Fact Match'[result] = "no result")
+	measure 'No Result Matches' = CALCULATE([Total Matches], KEEPFILTERS('Fact Match'[result] = "no result"))
 		formatString: #,##0
 		displayFolder: 01 - Match
 		lineageTag: a421146b-e384-4339-8d81-f6116ff1c919
 
-	measure 'Matches Played' = VAR CurrentTeam = SELECTEDVALUE('Dim Team'[team_id]) RETURN IF(NOT ISBLANK(CurrentTeam), CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[team1] = CurrentTeam || 'Fact Match'[team2] = CurrentTeam), [Total Matches])
+	measure 'Matches Played' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), [Total Matches], CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[team1] = T || 'Fact Match'[team2] = T))
 		formatString: #,##0
 		displayFolder: 02 - Team
 		lineageTag: 0b0f55b7-f3b6-4394-8076-5a0fc32b8f42
 
-	measure 'Matches Won' = VAR CurrentTeam = SELECTEDVALUE('Dim Team'[team_id]) RETURN IF(NOT ISBLANK(CurrentTeam), CALCULATE(COUNTROWS('Fact Match'), REMOVEFILTERS('Dim Team'), 'Fact Match'[match_winner] = CurrentTeam), COUNTROWS('Fact Match'))
+	/// Wins for the team in context. Super-over wins count as wins; no-result matches have no winner.
+	measure 'Matches Won' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), CALCULATE([Total Matches], NOT ISBLANK('Fact Match'[match_winner])), CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[match_winner] = T))
 		formatString: #,##0
 		displayFolder: 02 - Team
 		lineageTag: 1f6d48e0-9982-4c46-be94-b96370bc3761
 
-	measure 'Team Tied Matches' = VAR CurrentTeam = SELECTEDVALUE('Dim Team'[team_id]) RETURN IF(NOT ISBLANK(CurrentTeam), CALCULATE([Tied Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[team1] = CurrentTeam || 'Fact Match'[team2] = CurrentTeam), [Tied Matches])
+	measure 'Team Tied Matches' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), [Tied Matches], CALCULATE([Tied Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[team1] = T || 'Fact Match'[team2] = T))
 		formatString: #,##0
 		displayFolder: 02 - Team
 		lineageTag: 488a659d-83fa-47ee-9636-447d4ed84147
 
-	measure 'Team No Result Matches' = VAR CurrentTeam = SELECTEDVALUE('Dim Team'[team_id]) RETURN IF(NOT ISBLANK(CurrentTeam), CALCULATE([No Result Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[team1] = CurrentTeam || 'Fact Match'[team2] = CurrentTeam), [No Result Matches])
+	measure 'Team No Result Matches' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), [No Result Matches], CALCULATE([No Result Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[team1] = T || 'Fact Match'[team2] = T))
 		formatString: #,##0
 		displayFolder: 02 - Team
 		lineageTag: 78ce0495-4fdf-43a8-a32d-37f9c3c6285a
-
-	measure 'Matches Lost' = VAR CurrentTeam = SELECTEDVALUE('Dim Team'[team_id]) RETURN IF(NOT ISBLANK(CurrentTeam), [Matches Played] - [Matches Won] - [Team Tied Matches] - [Team No Result Matches], CALCULATE(COUNTROWS('Fact Match'), 'Fact Match'[result] <> "win" && 'Fact Match'[result] <> "tie" && 'Fact Match'[result] <> "no result"))
-		formatString: #,##0
-		displayFolder: 02 - Team
-		lineageTag: 2ad4b3e9-211c-414b-b34a-b360355f6686
-
-	measure 'Win %' = DIVIDE([Matches Won], [Matches Played], 0)
-		formatString: 0.0%
-		displayFolder: 02 - Team
-		lineageTag: a5167eaa-1a14-4270-a36f-a2de674ab2fd
-
-	measure 'Loss %' = DIVIDE([Matches Lost], [Matches Played], 0)
-		formatString: 0.0%
-		displayFolder: 02 - Team
-		lineageTag: f68fd18c-b2fb-4331-a622-a4c71dc61f66
-
-	measure 'Toss Wins' = VAR CurrentTeam = SELECTEDVALUE('Dim Team'[team_id]) RETURN IF(NOT ISBLANK(CurrentTeam), CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[toss_winner] = CurrentTeam), CALCULATE([Total Matches], USERELATIONSHIP('Fact Match'[toss_winner], 'Dim Team'[team_id])))
-		formatString: #,##0
-		displayFolder: 02 - Team
-		lineageTag: 5f7938d7-ce7c-44ac-9cbf-4d7fb3608d92
-
-	measure 'Toss Win %' = DIVIDE([Toss Wins], [Matches Played], 0)
-		formatString: 0.0%
-		displayFolder: 02 - Team
-		lineageTag: 59b1eb36-04b4-4699-b9ef-366b190f2de0
-
-	measure 'Toss Winner Match Win %' = DIVIDE(CALCULATE([Matches Won], 'Fact Match'[match_winner] = 'Fact Match'[toss_winner]), [Toss Wins], 0)
-		formatString: 0.0%
-		displayFolder: 02 - Team
-		lineageTag: 4b049be3-160e-46e5-8fea-f6c3ad52aa88
-
-	measure 'Bat First Wins' = CALCULATE([Matches Won], 'Fact Match'[match_winner] = 'Fact Match'[batting_first_flag])
-		formatString: #,##0
-		displayFolder: 02 - Team
-		lineageTag: 074ab5cd-23f7-4ff2-a94d-4bf1bf1c2bfb
-
-	measure 'Chasing Wins' = CALCULATE([Matches Won], 'Fact Match'[match_winner] = 'Fact Match'[chasing_flag])
-		formatString: #,##0
-		displayFolder: 02 - Team
-		lineageTag: 861b35b3-a80d-41c9-b907-aa062a9fe667
 
 	measure 'Team Completed Matches' = [Matches Played] - [Team No Result Matches]
 		formatString: #,##0
 		displayFolder: 02 - Team
 		lineageTag: 875bcafd-181e-461a-8726-59b62e7547cf
 
-	measure 'Bat First Win %' = DIVIDE([Bat First Wins], [Team Completed Matches], 0)
+	/// Completed matches minus wins (a tie lost in the super over is a loss).
+	measure 'Matches Lost' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), [Team Completed Matches] - [Matches Won])
+		formatString: #,##0
+		displayFolder: 02 - Team
+		lineageTag: 2ad4b3e9-211c-414b-b34a-b360355f6686
+
+	/// Blank until a team is in context.
+	measure 'Win %' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), DIVIDE([Matches Won], [Team Completed Matches]))
+		formatString: 0.0%
+		displayFolder: 02 - Team
+		lineageTag: a5167eaa-1a14-4270-a36f-a2de674ab2fd
+
+	measure 'Loss %' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), DIVIDE([Matches Lost], [Team Completed Matches]))
+		formatString: 0.0%
+		displayFolder: 02 - Team
+		lineageTag: f68fd18c-b2fb-4331-a622-a4c71dc61f66
+
+	measure 'Toss Wins' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[toss_winner] = T))
+		formatString: #,##0
+		displayFolder: 02 - Team
+		lineageTag: 5f7938d7-ce7c-44ac-9cbf-4d7fb3608d92
+
+	measure 'Toss Win %' = DIVIDE([Toss Wins], [Matches Played])
+		formatString: 0.0%
+		displayFolder: 02 - Team
+		lineageTag: 59b1eb36-04b4-4699-b9ef-366b190f2de0
+
+	measure 'Toss Winner Match Win %' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), DIVIDE(CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[toss_winner] = T, 'Fact Match'[match_winner] = T), [Toss Wins]))
+		formatString: 0.0%
+		displayFolder: 02 - Team
+		lineageTag: 4b049be3-160e-46e5-8fea-f6c3ad52aa88
+
+	measure 'Bat First Matches' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), CALCULATE([Completed Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[batting_first_flag] = T))
+		formatString: #,##0
+		displayFolder: 02 - Team
+		lineageTag: 16bf4dae-6c7f-5105-8d76-3619bf93c285
+
+	measure 'Chasing Matches' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), BLANK(), CALCULATE([Completed Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[chasing_flag] = T))
+		formatString: #,##0
+		displayFolder: 02 - Team
+		lineageTag: d5d938e7-d03f-55dd-8379-4a7b41260e9d
+
+	measure 'Bat First Wins' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), CALCULATE([Total Matches], FILTER('Fact Match', 'Fact Match'[match_winner] = 'Fact Match'[batting_first_flag])), CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[batting_first_flag] = T, 'Fact Match'[match_winner] = T))
+		formatString: #,##0
+		displayFolder: 02 - Team
+		lineageTag: 074ab5cd-23f7-4ff2-a94d-4bf1bf1c2bfb
+
+	measure 'Chasing Wins' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			RETURN
+			    IF(ISBLANK(T), CALCULATE([Total Matches], FILTER('Fact Match', 'Fact Match'[match_winner] = 'Fact Match'[chasing_flag])), CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), 'Fact Match'[chasing_flag] = T, 'Fact Match'[match_winner] = T))
+		formatString: #,##0
+		displayFolder: 02 - Team
+		lineageTag: 861b35b3-a80d-41c9-b907-aa062a9fe667
+
+	/// Wins when batting first / matches batting first.
+	measure 'Bat First Win %' = DIVIDE([Bat First Wins], [Bat First Matches])
 		formatString: 0.0%
 		displayFolder: 02 - Team
 		lineageTag: 3a4be505-5898-4afb-8f11-627807b4afe8
 
-	measure 'Chasing Win %' = DIVIDE([Chasing Wins], [Team Completed Matches], 0)
+	/// Wins when chasing / matches chasing.
+	measure 'Chasing Win %' = DIVIDE([Chasing Wins], [Chasing Matches])
 		formatString: 0.0%
 		displayFolder: 02 - Team
 		lineageTag: 2dbf64ec-8342-40d9-afbf-d17162341854
@@ -106,22 +161,43 @@ table _Measures
 		displayFolder: 03 - Batting
 		lineageTag: afb50a07-02dd-4f13-8157-af94a445ebd0
 
-	measure 'Runs per Match' = DIVIDE([Total Runs], DISTINCTCOUNT('Fact Ball'[match_id]), 0)
-		formatString: 0.00
+	measure 'Runs per Match' = DIVIDE([Total Runs], DISTINCTCOUNT('Fact Ball'[match_id]))
+		formatString: 0.0
 		displayFolder: 03 - Batting
 		lineageTag: e8b26cd9-be28-4c89-85bc-23aa4dbb3b59
+
+	measure 'Run Rate' = DIVIDE([Total Runs], [Balls Bowled]) * 6
+		formatString: 0.00
+		displayFolder: 03 - Batting
+		lineageTag: d72b89a0-c232-5e05-acdd-ef2cfc5d6505
 
 	measure 'Balls Faced' = COUNTROWS('Fact Ball') - CALCULATE(COUNTROWS('Fact Ball'), 'Fact Ball'[is_wide_ball] = TRUE())
 		formatString: #,##0
 		displayFolder: 03 - Batting
 		lineageTag: c36673a9-eb91-4f72-9709-8fa15cad9d67
 
-	measure 'Batting Average' = DIVIDE([Batter Runs], CALCULATE(COUNTROWS('Fact Ball'), 'Fact Ball'[is_wicket] = TRUE(), 'Fact Ball'[wicket_kind] <> "run out", 'Fact Ball'[wicket_kind] <> "retired hurt"))
+	/// Times the batter was out (any mode incl. run outs at either end; retired hurt excluded).
+	measure 'Batter Dismissals' =
+			VAR Batters = VALUES('Fact Ball'[batter])
+			RETURN
+			    CALCULATE(
+			        COUNTROWS('Fact Ball'),
+			        REMOVEFILTERS('Fact Ball'[batter]),
+			        REMOVEFILTERS('Dim Player'),
+			        TREATAS(Batters, 'Fact Ball'[player_out]),
+			        KEEPFILTERS('Fact Ball'[is_wicket] = TRUE()),
+			        KEEPFILTERS(NOT 'Fact Ball'[wicket_kind] IN {"retired hurt"})
+			    )
+		formatString: #,##0
+		displayFolder: 03 - Batting
+		lineageTag: 7d484510-52ef-5e66-8146-e1bbe1e6606c
+
+	measure 'Batting Average' = DIVIDE([Batter Runs], [Batter Dismissals])
 		formatString: 0.00
 		displayFolder: 03 - Batting
 		lineageTag: 2269cbcb-d517-470c-8034-5388513ecc13
 
-	measure 'Strike Rate' = DIVIDE([Batter Runs], [Balls Faced], 0) * 100
+	measure 'Strike Rate' = DIVIDE([Batter Runs], [Balls Faced]) * 100
 		formatString: 0.00
 		displayFolder: 03 - Batting
 		lineageTag: cf155f9e-a139-4b55-acf6-ce334695163c
@@ -141,44 +217,46 @@ table _Measures
 		displayFolder: 03 - Batting
 		lineageTag: 8d750901-3cda-4eae-96bc-7fe432e05d72
 
-	measure 'Boundary %' = DIVIDE([Boundary Runs], [Batter Runs], 0)
+	measure 'Boundary %' = DIVIDE([Boundary Runs], [Batter Runs])
 		formatString: 0.0%
 		displayFolder: 03 - Batting
 		lineageTag: 1930a518-fe66-4e21-8ba8-17517ada1c52
 
-	measure 'Batting Dot Balls' =
-			
-			CALCULATE(
-			    COUNTROWS('Fact Ball'),
-			    'Fact Ball'[batter_runs] = 0,
-			    'Fact Ball'[is_wide_ball] = FALSE()
-			)
+	measure 'Batting Dot Balls' = CALCULATE(COUNTROWS('Fact Ball'), 'Fact Ball'[batter_runs] = 0, 'Fact Ball'[is_wide_ball] = FALSE())
 		formatString: #,##0
 		displayFolder: 03 - Batting
 		lineageTag: c18efc25-8ae4-4d8a-865f-6b2e5b68c5d9
 
-	measure 'Batting Dot Ball %' = DIVIDE([Batting Dot Balls], [Balls Faced], 0)
+	measure 'Batting Dot Ball %' = DIVIDE([Batting Dot Balls], [Balls Faced])
 		formatString: 0.0%
 		displayFolder: 03 - Batting
 		lineageTag: 35effed6-59dc-40c0-a114-91ad284e2684
 
-	measure 'Total Wickets' =
-			
-			CALCULATE(
-			    COUNTROWS('Fact Ball'),
-			    'Fact Ball'[is_wicket] = TRUE()
-			)
+	/// Wickets fallen (all dismissals incl. run outs; retired hurt is not a wicket).
+	measure 'Total Wickets' = CALCULATE(COUNTROWS('Fact Ball'), KEEPFILTERS('Fact Ball'[is_wicket] = TRUE()), KEEPFILTERS(NOT 'Fact Ball'[wicket_kind] IN {"retired hurt"}))
 		formatString: #,##0
 		displayFolder: 04 - Bowling
 		lineageTag: a49acf86-4e74-4110-820c-36ed4aef76d4
+
+	/// Wickets credited to the bowler (run outs, retirements and obstructing the field excluded).
+	measure 'Bowler Wickets' = CALCULATE(COUNTROWS('Fact Ball'), KEEPFILTERS('Fact Ball'[is_wicket] = TRUE()), KEEPFILTERS(NOT 'Fact Ball'[wicket_kind] IN {"run out", "retired hurt", "retired out", "obstructing the field"}))
+		formatString: #,##0
+		displayFolder: 04 - Bowling
+		lineageTag: 0467ce7e-d678-5a9d-9de3-916257fda5fc
+
+	/// Bowler wickets where the team slicer means the bowling side.
+	measure 'Team Bowler Wickets' = CALCULATE([Bowler Wickets], USERELATIONSHIP('Fact Ball'[team_bowling], 'Dim Team'[team_id]))
+		formatString: #,##0
+		displayFolder: 04 - Bowling
+		lineageTag: 9b612290-09cf-576b-99a8-b49f072dd7e5
 
 	measure 'Balls Bowled' = COUNTROWS('Fact Ball') - CALCULATE(COUNTROWS('Fact Ball'), 'Fact Ball'[is_wide_ball] = TRUE() || 'Fact Ball'[is_no_ball] = TRUE())
 		formatString: #,##0
 		displayFolder: 04 - Bowling
 		lineageTag: 52b752db-5866-4329-9be4-b5cc1aeb65ef
 
-	measure 'Overs Bowled' = DIVIDE([Balls Bowled], 6, 0)
-		formatString: 0.00
+	measure 'Overs Bowled' = DIVIDE([Balls Bowled], 6)
+		formatString: 0.0
 		displayFolder: 04 - Bowling
 		lineageTag: cb7b6b0a-d4a0-4da5-9b4a-b0413fad8136
 
@@ -187,27 +265,27 @@ table _Measures
 		displayFolder: 04 - Bowling
 		lineageTag: 443c9fae-2292-49dd-80c4-2ea98d477a72
 
-	measure 'Bowling Average' = DIVIDE([Runs Conceded], [Total Wickets], 0)
+	measure 'Bowling Average' = DIVIDE([Runs Conceded], [Bowler Wickets])
 		formatString: 0.00
 		displayFolder: 04 - Bowling
 		lineageTag: aeaddf19-65ef-4116-bed5-9e799b577242
 
-	measure 'Economy Rate' = DIVIDE([Runs Conceded], [Overs Bowled], 0)
+	measure 'Economy Rate' = DIVIDE([Runs Conceded], [Overs Bowled])
 		formatString: 0.00
 		displayFolder: 04 - Bowling
 		lineageTag: e5974bdf-4a6e-4d05-8624-d7d05fcd9bbc
 
-	measure 'Bowling Dot Balls' =
-			
-			CALCULATE(
-			    COUNTROWS('Fact Ball'),
-			    'Fact Ball'[total_runs] = 0
-			)
+	measure 'Team Economy Rate' = CALCULATE([Economy Rate], USERELATIONSHIP('Fact Ball'[team_bowling], 'Dim Team'[team_id]))
+		formatString: 0.00
+		displayFolder: 04 - Bowling
+		lineageTag: 1fc59391-9d94-5e00-9b37-27e57f1f7a95
+
+	measure 'Bowling Dot Balls' = CALCULATE(COUNTROWS('Fact Ball'), 'Fact Ball'[total_runs] = 0)
 		formatString: #,##0
 		displayFolder: 04 - Bowling
 		lineageTag: f041b49b-3e30-4301-8a30-2cb09fae16e5
 
-	measure 'Bowling Dot Ball %' = DIVIDE([Bowling Dot Balls], [Balls Bowled], 0)
+	measure 'Bowling Dot Ball %' = DIVIDE([Bowling Dot Balls], [Balls Bowled])
 		formatString: 0.0%
 		displayFolder: 04 - Bowling
 		lineageTag: a8462d05-d661-4c35-bd05-ce73d7f16247
@@ -222,38 +300,54 @@ table _Measures
 		displayFolder: 04 - Bowling
 		lineageTag: 43ac9e65-fd05-4837-9566-51ee98b7136b
 
-	measure 'Balls per Wicket' = DIVIDE([Balls Bowled], [Total Wickets], 0)
-		formatString: 0.00
+	measure 'Balls per Wicket' = DIVIDE([Balls Bowled], [Bowler Wickets])
+		formatString: 0.0
 		displayFolder: 04 - Bowling
 		lineageTag: 8a510208-7f0e-4854-94de-1bedd58a0f0f
 
-	measure 'First Innings Score' = CALCULATE([Total Runs], 'Fact Ball'[innings] = 1)
+	/// Legal balls per wicket of any kind (run outs included).
+	measure 'Balls per Wicket Fallen' = DIVIDE([Balls Bowled], [Total Wickets])
+		formatString: 0.0
+		displayFolder: 04 - Bowling
+		lineageTag: 404b2d68-3dba-52d8-b664-07e994eb1991
+
+	measure 'First Innings Score' = CALCULATE([Total Runs], KEEPFILTERS('Fact Ball'[innings] = 1))
 		formatString: #,##0
 		displayFolder: 05 - Match Performance
 		lineageTag: 4eb49b5a-0d1d-42bc-b212-2bb4e0d2b217
 
-	measure 'Second Innings Score' = CALCULATE([Total Runs], 'Fact Ball'[innings] = 2)
+	measure 'Second Innings Score' = CALCULATE([Total Runs], KEEPFILTERS('Fact Ball'[innings] = 2))
 		formatString: #,##0
 		displayFolder: 05 - Match Performance
 		lineageTag: c1b428dc-b9fb-4a68-9fbc-6134b57f7f1e
 
-	measure 'Average First Innings Score' = DIVIDE([First Innings Score], DISTINCTCOUNT('Fact Ball'[match_id]), 0)
-		formatString: 0.00
+	/// Average first-innings total in completed matches (washed-out games excluded).
+	measure 'Average First Innings Score' =
+			CALCULATE(
+			    DIVIDE([First Innings Score], CALCULATE(DISTINCTCOUNT('Fact Ball'[match_id]), KEEPFILTERS('Fact Ball'[innings] = 1))),
+			    KEEPFILTERS('Fact Match'[result] <> "no result")
+			)
+		formatString: 0.0
 		displayFolder: 05 - Match Performance
 		lineageTag: 04e7dd74-f4ee-4dd8-b13f-2a33ee7433a4
 
-	measure 'Average Second Innings Score' = DIVIDE([Second Innings Score], DISTINCTCOUNT('Fact Ball'[match_id]), 0)
-		formatString: 0.00
+	/// Average second-innings total in completed matches.
+	measure 'Average Second Innings Score' =
+			CALCULATE(
+			    DIVIDE([Second Innings Score], CALCULATE(DISTINCTCOUNT('Fact Ball'[match_id]), KEEPFILTERS('Fact Ball'[innings] = 2))),
+			    KEEPFILTERS('Fact Match'[result] <> "no result")
+			)
+		formatString: 0.0
 		displayFolder: 05 - Match Performance
 		lineageTag: a080460f-3f62-41f4-93f6-ad0704886d55
 
 	measure 'Average Winning Margin - Runs' = AVERAGEX(FILTER('Fact Match', 'Fact Match'[win_by_runs] > 0), 'Fact Match'[win_by_runs])
-		formatString: 0.00
+		formatString: 0.0
 		displayFolder: 05 - Match Performance
 		lineageTag: d0481ef9-e9f0-44e0-ae6c-3411ff7b8716
 
 	measure 'Average Winning Margin - Wickets' = AVERAGEX(FILTER('Fact Match', 'Fact Match'[win_by_wickets] > 0), 'Fact Match'[win_by_wickets])
-		formatString: 0.00
+		formatString: 0.0
 		displayFolder: 05 - Match Performance
 		lineageTag: 6da3c8ac-4c4b-4fe8-a34a-904a1c89bf78
 
@@ -292,7 +386,7 @@ table _Measures
 		displayFolder: 06 - Player
 		lineageTag: 15384e04-2ca9-4170-a1f3-1f3b7325deba
 
-	measure 'Career Wickets' = [Total Wickets]
+	measure 'Career Wickets' = [Bowler Wickets]
 		formatString: #,##0
 		displayFolder: 06 - Player
 		lineageTag: 3833750d-87d2-4bc4-a8a5-19edad1d97a5
@@ -307,55 +401,687 @@ table _Measures
 		displayFolder: 06 - Player
 		lineageTag: e5517b12-05b1-468c-a4e8-70e1e4cf825e
 
+	/// Batter Runs shown only for the top 8 batters in the current selection.
+	measure 'Top 8 Batter Runs' =
+			IF(
+			    RANKX(ALLSELECTED('Fact Ball'[batter]), [Batter Runs], , DESC, Dense) <= 8,
+			    [Batter Runs]
+			)
+		formatString: #,##0
+		displayFolder: 06 - Player
+		lineageTag: 70e5cb55-332b-535b-b7c6-848699b02e50
+
+	measure 'Top 8 Bowler Wickets' =
+			IF(
+			    RANKX(ALLSELECTED('Fact Ball'[bowler]), [Team Bowler Wickets], , DESC, Dense) <= 8,
+			    [Team Bowler Wickets]
+			)
+		formatString: #,##0
+		displayFolder: 06 - Player
+		lineageTag: 042914a8-1787-5c7a-b735-aa152534a291
+
+	measure 'Min Balls for Ranking' = IF(ISFILTERED('Dim Season'[season]), 100, 500)
+		formatString: #,##0
+		displayFolder: 06 - Player
+		lineageTag: c2eac4d9-84ae-5ad3-8486-0c68792bd046
+
+	measure 'Qualified Batter Runs' = IF([Balls Faced] >= [Min Balls for Ranking], [Batter Runs])
+		formatString: #,##0
+		displayFolder: 06 - Player
+		lineageTag: abf13f60-1eae-5075-bf8f-603928ac0a61
+
+	measure 'Qualified Batting Average' = IF([Balls Faced] >= [Min Balls for Ranking], [Batting Average])
+		formatString: 0.00
+		displayFolder: 06 - Player
+		lineageTag: 09ef6e94-6c0b-56d5-94a2-de406394eee2
+
+	measure 'Qualified Strike Rate' = IF([Balls Faced] >= [Min Balls for Ranking], [Strike Rate])
+		formatString: 0.00
+		displayFolder: 06 - Player
+		lineageTag: 8447e624-6956-5c02-92a1-56640be25196
+
 	measure 'Matches by Venue' = [Total Matches]
 		formatString: #,##0
 		displayFolder: 08 - Venue
 		lineageTag: 3efa3942-4e8f-4131-a320-33ba6bc96451
 
 	measure 'Average Score by Venue' = [Average First Innings Score]
-		formatString: 0.00
+		formatString: 0.0
 		displayFolder: 08 - Venue
 		lineageTag: 26ec0931-99e2-43fb-a6e7-aea8b4f368f0
 
-	measure 'Chase Success %' = DIVIDE(CALCULATE([Matches Won], 'Fact Match'[match_winner] = 'Fact Match'[chasing_flag]), [Completed Matches], 0)
+	measure 'Chase Success %' = DIVIDE(CALCULATE([Matches Won], FILTER('Fact Match', 'Fact Match'[match_winner] = 'Fact Match'[chasing_flag])), [Completed Matches])
 		formatString: 0.0%
 		displayFolder: 08 - Venue
 		lineageTag: 111e9d52-c336-4277-8c4f-35ed4a5db4d9
 
-	measure 'Bat First Success %' = DIVIDE(CALCULATE([Matches Won], 'Fact Match'[match_winner] = 'Fact Match'[batting_first_flag]), [Completed Matches], 0)
+	measure 'Bat First Success %' = DIVIDE(CALCULATE([Matches Won], FILTER('Fact Match', 'Fact Match'[match_winner] = 'Fact Match'[batting_first_flag])), [Completed Matches])
 		formatString: 0.0%
 		displayFolder: 08 - Venue
 		lineageTag: 759ca70d-746c-4191-9213-7527002ef8c2
 
-	measure 'Toss Impact %' = DIVIDE(CALCULATE([Matches Won], 'Fact Match'[match_winner] = 'Fact Match'[toss_winner]), [Completed Matches], 0)
+	/// Share of completed matches won by the toss winner.
+	measure 'Toss Impact %' = DIVIDE(CALCULATE([Matches Won], FILTER('Fact Match', 'Fact Match'[match_winner] = 'Fact Match'[toss_winner])), [Completed Matches])
 		formatString: 0.0%
 		displayFolder: 08 - Venue
 		lineageTag: 31534e4c-2116-4988-9cca-b88060635de2
 
-	measure 'H2H Matches' = VAR TeamA = SELECTEDVALUE('Dim Team'[team_id]) VAR TeamB = SELECTEDVALUE('Dim Opponent'[team_id]) RETURN CALCULATE([Completed Matches], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'), ('Fact Match'[team1] = TeamA && 'Fact Match'[team2] = TeamB) || ('Fact Match'[team1] = TeamB && 'Fact Match'[team2] = TeamA))
+	measure 'H2H Matches' =
+			VAR TeamA = SELECTEDVALUE('Dim Team'[team_id])
+			VAR TeamB = SELECTEDVALUE('Dim Opponent'[team_id])
+			RETURN
+			    IF(ISBLANK(TeamA) || ISBLANK(TeamB), BLANK(),
+			    CALCULATE([Completed Matches], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        ('Fact Match'[team1] = TeamA && 'Fact Match'[team2] = TeamB) || ('Fact Match'[team1] = TeamB && 'Fact Match'[team2] = TeamA)))
 		formatString: #,##0
 		displayFolder: 09 - Head-to-Head
 		lineageTag: 2596a596-93da-46d0-afc4-c6de9c6c1658
 
-	measure 'H2H Team A Wins' = VAR TeamA = SELECTEDVALUE('Dim Team'[team_id]) VAR TeamB = SELECTEDVALUE('Dim Opponent'[team_id]) RETURN CALCULATE([Matches Won], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'), 'Fact Match'[match_winner] = TeamA, (('Fact Match'[team1] = TeamA && 'Fact Match'[team2] = TeamB) || ('Fact Match'[team1] = TeamB && 'Fact Match'[team2] = TeamA)))
+	measure 'H2H Team A Wins' =
+			VAR TeamA = SELECTEDVALUE('Dim Team'[team_id])
+			VAR TeamB = SELECTEDVALUE('Dim Opponent'[team_id])
+			RETURN
+			    IF(ISBLANK(TeamA) || ISBLANK(TeamB), BLANK(),
+			    CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        ('Fact Match'[team1] = TeamA && 'Fact Match'[team2] = TeamB) || ('Fact Match'[team1] = TeamB && 'Fact Match'[team2] = TeamA),
+			        'Fact Match'[match_winner] = TeamA))
 		formatString: #,##0
 		displayFolder: 09 - Head-to-Head
 		lineageTag: 3cb320d4-9f62-4205-a0c6-8b389284596c
 
-	measure 'H2H Team B Wins' = VAR TeamA = SELECTEDVALUE('Dim Team'[team_id]) VAR TeamB = SELECTEDVALUE('Dim Opponent'[team_id]) RETURN CALCULATE([Matches Won], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'), 'Fact Match'[match_winner] = TeamB, (('Fact Match'[team1] = TeamA && 'Fact Match'[team2] = TeamB) || ('Fact Match'[team1] = TeamB && 'Fact Match'[team2] = TeamA)))
+	measure 'H2H Team B Wins' =
+			VAR TeamA = SELECTEDVALUE('Dim Team'[team_id])
+			VAR TeamB = SELECTEDVALUE('Dim Opponent'[team_id])
+			RETURN
+			    IF(ISBLANK(TeamA) || ISBLANK(TeamB), BLANK(),
+			    CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        ('Fact Match'[team1] = TeamA && 'Fact Match'[team2] = TeamB) || ('Fact Match'[team1] = TeamB && 'Fact Match'[team2] = TeamA),
+			        'Fact Match'[match_winner] = TeamB))
 		formatString: #,##0
 		displayFolder: 09 - Head-to-Head
 		lineageTag: 539cbbf4-1975-4045-9e2f-1f07f473646d
 
-	measure 'H2H Team A Win %' = DIVIDE([H2H Team A Wins], [H2H Matches], 0)
+	measure 'H2H Team A Win %' = DIVIDE([H2H Team A Wins], [H2H Matches])
 		formatString: 0.0%
 		displayFolder: 09 - Head-to-Head
 		lineageTag: f9b302b7-bd6d-4896-a084-177b5a8816c6
 
-	measure 'H2H Team B Win %' = DIVIDE([H2H Team B Wins], [H2H Matches], 0)
+	measure 'H2H Team B Win %' = DIVIDE([H2H Team B Wins], [H2H Matches])
 		formatString: 0.0%
 		displayFolder: 09 - Head-to-Head
 		lineageTag: 3058c00d-8483-40e5-a63e-0a00992ca0ee
+
+	/// Bar colour by team (conditional formatting).
+	measure 'Team Colour' = COALESCE(SELECTEDVALUE('Dim Team'[Team Color]), "#9CA3AF")
+		displayFolder: 10 - Colours
+		lineageTag: 33fb4a26-fe0a-5be0-bf65-f4799db7d9c2
+
+	measure 'Winner Colour' = COALESCE(SELECTEDVALUE('Dim Match Winner'[Team Color]), "#9CA3AF")
+		displayFolder: 10 - Colours
+		lineageTag: 9d0ed106-5a71-5e21-9064-21848b614921
+
+	/// Team Room banner turns the colour of Team A.
+	measure 'Team A Banner Colour' = COALESCE(SELECTEDVALUE('Dim Team'[Team Color]), "#004BA0")
+		displayFolder: 10 - Colours
+		lineageTag: 6fc1a1c6-cc3e-5dec-83de-567cbe7529e7
+
+	measure 'Team B Colour' = COALESCE(SELECTEDVALUE('Dim Opponent'[Team Color]), "#6B7280")
+		displayFolder: 10 - Colours
+		lineageTag: 12f679b3-2f25-54a8-aeb2-816713216a88
+
+	measure 'Season Label' =
+			VAR n = COUNTROWS(VALUES('Dim Season'[season]))
+			VAR firstS = MIN('Dim Season'[season])
+			VAR lastS = MAX('Dim Season'[season])
+			RETURN
+			    IF(NOT ISFILTERED('Dim Season'[season]), "All seasons 2008-2026",
+			       IF(n = 1, "Season " & firstS, n & " seasons (" & firstS & " to " & lastS & ")"))
+		displayFolder: 11 - Banner Text
+		lineageTag: 4475bb90-f726-5bc7-ac9a-89142323036d
+
+	measure 'Banner Season Story' =
+			[Season Label] & "   |   " & FORMAT([Total Matches], "#,0") & " matches   ·   "
+			    & FORMAT([Total Runs], "#,0") & " runs   ·   " & FORMAT([Total Wickets], "#,0") & " wickets   ·   run rate "
+			    & FORMAT([Run Rate], "0.00")
+		displayFolder: 11 - Banner Text
+		lineageTag: eda2a066-17a0-5937-b79b-e6bb85ca1068
+
+	measure 'Banner Team Room' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_name])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_name])
+			RETURN
+			    IF(ISBLANK(A),
+			       "Pick Team A to see its record  ·  add Team B for head-to-head   |   " & [Season Label],
+			       A & IF(ISBLANK(B), "", "  vs  " & B) & "   |   " & [Season Label] & "   ·   "
+			         & FORMAT([Matches Won], "#,0") & " wins from " & FORMAT([Team Completed Matches], "#,0")
+			         & " (" & FORMAT([Win %], "0.0%") & ")"
+			         & IF(ISBLANK(B), "", "   ·   H2H " & FORMAT([H2H Team A Wins], "0") & "-" & FORMAT([H2H Team B Wins], "0")))
+		displayFolder: 11 - Banner Text
+		lineageTag: 7ffb65e7-4635-5978-98b6-5c4209303f4d
+
+	measure 'Banner Player Lab' =
+			VAR bat = SELECTEDVALUE('Fact Ball'[batter])
+			VAR bowl = SELECTEDVALUE('Fact Ball'[bowler])
+			RETURN
+			    [Season Label] & "   |   " &
+			    SWITCH(TRUE(),
+			        NOT ISBLANK(bat) && NOT ISBLANK(bowl),
+			            bat & " vs " & bowl & ": " & FORMAT([Batter Runs], "0") & " runs off " & FORMAT([Balls Faced], "0")
+			            & " balls, out " & FORMAT([Bowler Wickets], "0") & " times",
+			        NOT ISBLANK(bat),
+			            bat & ": " & FORMAT([Batter Runs], "#,0") & " runs  ·  avg " & FORMAT([Batting Average], "0.0")
+			            & "  ·  SR " & FORMAT([Strike Rate], "0.0"),
+			        NOT ISBLANK(bowl),
+			            bowl & ": " & FORMAT([Bowler Wickets], "#,0") & " wickets  ·  econ " & FORMAT([Economy Rate], "0.00")
+			            & "  ·  avg " & FORMAT([Bowling Average], "0.0"),
+			        "All players  ·  pick a batter or bowler to profile them")
+		displayFolder: 11 - Banner Text
+		lineageTag: 87520793-d0d4-548a-8da9-592ce53ac52d
+
+	measure 'Banner Venues' =
+			VAR v = SELECTEDVALUE('Dim Venue'[venue])
+			VAR c = SELECTEDVALUE('Dim Venue'[city])
+			RETURN
+			    IF(ISBLANK(v), IF(ISBLANK(c), "All grounds", c), v & IF(ISBLANK(c), "", ", " & c))
+			    & "   |   " & [Season Label] & "   ·   " & FORMAT([Total Matches], "#,0") & " matches   ·   chasing side won "
+			    & FORMAT([Chase Success %], "0%")
+		displayFolder: 11 - Banner Text
+		lineageTag: 84f37569-28cd-5915-a6c7-5e9963cc273f
+
+	measure 'Banner Ball by Ball' =
+			[Season Label] & "   |   "
+			    & IF(ISFILTERED('Fact Ball'[Phase]), CONCATENATEX(VALUES('Fact Ball'[Phase]), 'Fact Ball'[Phase], ", "), "All phases")
+			    & "   ·   " & FORMAT([Balls Bowled], "#,0") & " legal balls   ·   run rate " & FORMAT([Run Rate], "0.00")
+			    & "   ·   a wicket every " & FORMAT([Balls per Wicket Fallen], "0.0") & " balls"
+		displayFolder: 11 - Banner Text
+		lineageTag: 4714e707-5506-5a25-8646-135d3ae0afc8
+
+	/// Matches Won as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card Matches Won' =
+			VAR v = [Matches Won]
+			RETURN IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])) || ISBLANK(v), "-", FORMAT(v, "#,0"))
+		displayFolder: 12 - Card Text
+		lineageTag: 1989bd76-946c-5044-8efb-e335d52b2596
+
+	/// Win % as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card Win %' =
+			VAR v = [Win %]
+			RETURN IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])) || ISBLANK(v), "-", FORMAT(v, "0.0%"))
+		displayFolder: 12 - Card Text
+		lineageTag: f458f0d1-e331-59c1-9363-8279b358e223
+
+	/// Toss Win % as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card Toss Win %' =
+			VAR v = [Toss Win %]
+			RETURN IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])) || ISBLANK(v), "-", FORMAT(v, "0.0%"))
+		displayFolder: 12 - Card Text
+		lineageTag: b3af6e1c-fe76-5a47-be70-e14b05ae7e78
+
+	/// Bat First Win % as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card Bat First Win %' =
+			VAR v = [Bat First Win %]
+			RETURN IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])) || ISBLANK(v), "-", FORMAT(v, "0.0%"))
+		displayFolder: 12 - Card Text
+		lineageTag: b6cd1c7d-12cf-5ddc-9929-37b6110b3d13
+
+	/// Chasing Win % as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card Chasing Win %' =
+			VAR v = [Chasing Win %]
+			RETURN IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])) || ISBLANK(v), "-", FORMAT(v, "0.0%"))
+		displayFolder: 12 - Card Text
+		lineageTag: a3afd583-d8ab-55e9-b03d-9394d6f860f8
+
+	/// H2H Matches as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card H2H Matches' =
+			VAR v = [H2H Matches]
+			RETURN IF(ISBLANK(v), "-", FORMAT(v, "#,0"))
+		displayFolder: 12 - Card Text
+		lineageTag: 11973055-d1ee-51c2-a10a-b495f52a2035
+
+	/// H2H Team A Win % as text: shows a dash instead of (Blank) until a team is picked.
+	measure 'Card H2H Team A Win %' =
+			VAR v = [H2H Team A Win %]
+			RETURN IF(ISBLANK(v), "-", FORMAT(v, "0.0%"))
+		displayFolder: 12 - Card Text
+		lineageTag: 7e5ccdec-3b6b-5046-b0ee-4e19dc59f922
+
+	/// Empty text: lets a card act as a coloured banner background.
+	measure 'Banner Spacer' = " "
+		displayFolder: 11 - Banner Text
+		lineageTag: eb6e6beb-0997-59d8-8e05-c71aafa56f4d
+
+	measure 'Title Team Trend' = "Win % by season  ·  " & COALESCE(SELECTEDVALUE('Dim Team'[team_name]), "select Team A")
+		displayFolder: 11 - Banner Text
+		lineageTag: fe0e3eff-ddba-5e75-a5c3-a20f2fe3c56b
+
+	measure 'Title Head to Head' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_name])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_name])
+			RETURN
+			    IF(ISBLANK(A) || ISBLANK(B), "Head-to-head  ·  select Team A and Team B",
+			       "Head-to-head wins by season  ·  " & A & " vs " & B)
+		displayFolder: 11 - Banner Text
+		lineageTag: d0c23b77-4c40-56a2-aa4a-fd8dd98cff09
+
+	measure 'Sel Season ID' =
+			VAR p = SELECTEDVALUE('Season Picker'[season_id])
+			RETURN COALESCE(p, CALCULATE(MAX('Fact Match'[season_id]), REMOVEFILTERS()))
+		formatString: 0
+		displayFolder: 13 - Redesign
+		lineageTag: 55217a6e-f2e9-5a61-a285-947f2d578d55
+
+	measure 'Season Matches' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Total Matches], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: b3ffcafc-cafe-57e3-99c1-645c074575d6
+
+	measure 'Season Runs' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Total Runs], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: 72e23e98-30e6-516b-8be5-090acf2f2578
+
+	measure 'Season Wickets' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Total Wickets], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: a1543ace-8a81-5651-a143-8ebfa7d85b72
+
+	measure 'Season Run Rate' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Run Rate], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: 0.00
+		displayFolder: 13 - Redesign
+		lineageTag: 6ad54a54-e4dd-583a-9a6b-316e9fe99a23
+
+	measure 'Season Sixes' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Sixes], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: de66cf0d-1ad8-5e31-884d-b4c1f92d0a03
+
+	measure 'Season Fours' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Fours], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: ec206d7e-2325-5d16-ae5f-1dd2043acdfb
+
+	measure 'Season Avg 1st Innings' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Average First Innings Score], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: 0.0
+		displayFolder: 13 - Redesign
+		lineageTag: d32229e7-bb0b-5d46-bf1a-3ce458f49e64
+
+	measure 'Season Chase Win %' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Chase Success %], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: 0.0%
+		displayFolder: 13 - Redesign
+		lineageTag: 51bd1965-5f60-59ca-8239-e0d8cb4fc2b3
+
+	measure 'Season Team Played' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Matches Played], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: 856cd829-d17e-534f-a4d6-409bb2ef6363
+
+	measure 'Season Team Won' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Matches Won], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: 557a79cc-43bc-5243-ae43-0cc3f8be925c
+
+	measure 'Season Team Lost' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Matches Lost], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: ecdb90c0-82b2-51d4-b648-f141f6441ae4
+
+	measure 'Season Team Win %' =
+			VAR S = [Sel Season ID]
+			RETURN CALCULATE([Win %], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+		formatString: 0.0%
+		displayFolder: 13 - Redesign
+		lineageTag: 4e0446ab-efd3-57db-9c6f-63fd464e3841
+
+	measure 'Season Top 10 Runs' =
+			VAR S = [Sel Season ID]
+			RETURN
+			VAR v = CALCULATE([Batter Runs], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+			VAR r = RANKX(ALL('Fact Ball'[batter]), CALCULATE([Batter Runs], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S), v, DESC)
+			RETURN IF(v > 0 && r <= 10, v)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: b5db6b7d-f02c-5e59-99d1-ef5ab21ecc17
+
+	measure 'Season Top 10 Wickets' =
+			VAR S = [Sel Season ID]
+			RETURN
+			VAR v = CALCULATE([Bowler Wickets], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+			VAR r = RANKX(ALL('Fact Ball'[bowler]), CALCULATE([Bowler Wickets], REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S), v, DESC)
+			RETURN IF(v > 0 && r <= 10, v)
+		formatString: #,##0
+		displayFolder: 13 - Redesign
+		lineageTag: 6e8bd138-48d2-56b0-9a19-3ef28ab0a922
+
+	measure 'Orange Cap' =
+			VAR S = [Sel Season ID]
+			VAR top1 = CALCULATETABLE(TOPN(1, ADDCOLUMNS(VALUES('Fact Ball'[batter]), "@v", [Batter Runs]), [@v], DESC, 'Fact Ball'[batter], ASC), REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+			RETURN MAXX(top1, 'Fact Ball'[batter] & "  " & [@v] & " runs")
+		displayFolder: 13 - Redesign
+		lineageTag: 75348bdd-84da-5b1f-b82a-27586d221140
+
+	measure 'Purple Cap' =
+			VAR S = [Sel Season ID]
+			VAR top1 = CALCULATETABLE(TOPN(1, ADDCOLUMNS(VALUES('Fact Ball'[bowler]), "@v", [Bowler Wickets]), [@v], DESC, 'Fact Ball'[bowler], ASC), REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+			RETURN MAXX(top1, 'Fact Ball'[bowler] & "  " & [@v] & " wkts")
+		displayFolder: 13 - Redesign
+		lineageTag: b2fc91cc-3b58-5e01-a587-3c0463ef8658
+
+	measure 'Season Champion' =
+			VAR S = [Sel Season ID]
+			VAR d = CALCULATE(MAX('Fact Match'[match_date]), REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S, ISBLANK('Fact Match'[match_number]))
+			VAR w = CALCULATE(MAX('Fact Match'[match_winner]), REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S, 'Fact Match'[match_date] = d, ISBLANK('Fact Match'[match_number]))
+			RETURN IF(ISBLANK(d), "Final not in data", LOOKUPVALUE('Dim Team'[team_name], 'Dim Team'[team_id], w))
+		displayFolder: 13 - Redesign
+		lineageTag: bba3c87c-df25-5925-99ff-6301211930a6
+
+	measure 'Season Header' =
+			VAR S = [Sel Season ID]
+			VAR lbl = LOOKUPVALUE('Season Picker'[season], 'Season Picker'[season_id], S)
+			VAR asOfDate = CALCULATE(MAX('Fact Match'[match_date]), REMOVEFILTERS('Dim Season'), 'Dim Season'[season_id] = S)
+			RETURN "IPL " & lbl & " SEASON   |   matches up to " & FORMAT(asOfDate, "d mmm yyyy")
+		displayFolder: 13 - Redesign
+		lineageTag: 9694c93b-773f-50fb-9d84-7f716d2622e8
+
+	measure 'Team Titles' =
+			VAR T = SELECTEDVALUE('Dim Team'[team_id])
+			VAR won =
+			    FILTER(VALUES('Dim Season'[season_id]),
+			        VAR d = CALCULATE(MAX('Fact Match'[match_date]), ISBLANK('Fact Match'[match_number]))
+			        VAR w = CALCULATE(MAX('Fact Match'[match_winner]), 'Fact Match'[match_date] = d, ISBLANK('Fact Match'[match_number]))
+			        RETURN w = T)
+			RETURN IF(ISBLANK(T), "-", FORMAT(COUNTROWS(won) + 0, "0"))
+		displayFolder: 13 - Redesign
+		lineageTag: 6d0b7edd-1abb-59c7-bb58-acdf66146fda
+
+	measure 'Team Header' =
+			VAR n = SELECTEDVALUE('Dim Team'[team_name])
+			RETURN IF(ISBLANK(n), "TEAM STATS   |   click a jersey to see that team", UPPER(n) & "   |   " & [Season Label])
+		displayFolder: 13 - Redesign
+		lineageTag: 3ae7d97b-f7dd-505f-ac70-fe68d1790c36
+
+	measure 'Card Played' = IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])), "-", FORMAT([Matches Played] + 0, "#,0"))
+		displayFolder: 13 - Redesign
+		lineageTag: 4af7391f-0b91-53c2-a131-e8fce5eb273c
+
+	measure 'Card Lost' = IF(ISBLANK(SELECTEDVALUE('Dim Team'[team_id])), "-", FORMAT([Matches Lost] + 0, "#,0"))
+		displayFolder: 13 - Redesign
+		lineageTag: e0968cd0-3dbf-5852-9d5c-208a3bc3f380
+
+	measure 'Theme Page' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#EAA4B0", 2, "#FAC4AB", 3, "#9EBBDB", 4, "#C8C3DF", 5, "#F3BCA6", 6, "#B4ABC1", 129, "#FDECA0", 134, "#F7A8D1", 252, "#A7B9DA", 494, "#F8A8AC", 614, "#9EDDF3", 615, "#A9AFC1", 1414, "#C7AFD4", 1419, "#AADBDE", "#F3F6FB")
+		displayFolder: 14 - Theme
+		lineageTag: d95b8542-f207-559d-9e96-d4eaee5f9044
+
+	measure 'Theme Primary' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#C8102E", 2, "#F26522", 3, "#004BA0", 4, "#6F61AC", 5, "#E04F16", 6, "#3A225D", 129, "#F9CD05", 134, "#EA1A85", 252, "#17479E", 494, "#ED1B24", 614, "#00A6E0", 615, "#1C2C5B", 1414, "#6B2C8F", 1419, "#1F9FA8", "#0B1F5C")
+		displayFolder: 14 - Theme
+		lineageTag: 3e692c6a-60ab-56e5-9112-8268d4230a16
+
+	measure 'Theme Secondary' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#111111", 2, "#111111", 3, "#D1AB3E", 4, "#E94E8A", 5, "#12284C", 6, "#D4AF37", 129, "#0B3D91", 134, "#1D3C8F", 252, "#D71920", 494, "#C9A227", 614, "#F28C28", 615, "#C8A24A", 1414, "#F28C28", 1419, "#222222", "#E5E7EB")
+		displayFolder: 14 - Theme
+		lineageTag: 620ea026-bdd9-5800-a116-628fd0162a7d
+
+	measure 'Theme Header Text' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#FFFFFF", 2, "#FFFFFF", 3, "#FFFFFF", 4, "#FFFFFF", 5, "#FFFFFF", 6, "#FFFFFF", 129, "#0B1F5C", 134, "#FFFFFF", 252, "#FFFFFF", 494, "#FFFFFF", 614, "#FFFFFF", 615, "#FFFFFF", 1414, "#FFFFFF", 1419, "#FFFFFF", "#FFFFFF")
+		displayFolder: 14 - Theme
+		lineageTag: 89676402-55c1-5302-8d60-7309b546e8b7
+
+	measure 'Chart Wins' = [Matches Won]
+		displayFolder: 14 - Theme
+		lineageTag: 6030cf5b-027f-51c4-a929-b21779c0de13
+
+	measure 'Chart H2H Won' = IF(HASONEVALUE('Dim Team'[team_id]), [H2H Team A Wins], VAR o = SELECTEDVALUE('Dim Opponent'[team_id]) RETURN CALCULATE([Total Matches], 'Fact Match'[match_winner] = o))
+		displayFolder: 14 - Theme
+		lineageTag: 7b8914d4-b544-541b-948a-bb632e38ae0d
+
+	measure 'Chart H2H Lost' = IF(HASONEVALUE('Dim Team'[team_id]), [H2H Team B Wins], VAR o = SELECTEDVALUE('Dim Opponent'[team_id]) RETURN CALCULATE([Completed Matches], FILTER('Fact Match', ('Fact Match'[team1] = o || 'Fact Match'[team2] = o) && 'Fact Match'[match_winner] <> o)))
+		displayFolder: 14 - Theme
+		lineageTag: d41d027b-3fab-5b85-be50-87fd9deea76c
+
+	measure 'Sel Player' = COALESCE(SELECTEDVALUE('Dim Player'[player_name]), "V Kohli")
+		displayFolder: 15 - Pages
+		lineageTag: d6b584d0-8c0c-5b3f-a5dd-693c9de58f07
+
+	measure 'Player Header' =
+			VAR n = [Sel Player]
+			RETURN "PLAYER PROFILE   |   " & UPPER(n) & "   |   " & [Season Label]
+		displayFolder: 15 - Pages
+		lineageTag: f3b3f48f-c866-59cc-8290-9d6e957c4b81
+
+	measure 'P Runs' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Batter Runs], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: 8299f2c3-5597-5f0e-8d0c-eccaf23f4acc
+
+	measure 'P Average' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Batting Average], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: 0.00
+		displayFolder: 15 - Pages
+		lineageTag: ab01d494-3e33-508c-932e-3585eebc19e2
+
+	measure 'P Strike Rate' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Strike Rate], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: 0.00
+		displayFolder: 15 - Pages
+		lineageTag: 1b5e53cc-c1cc-5699-9bf9-6d9d924d475a
+
+	measure 'P Highest' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Highest Score], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: 0
+		displayFolder: 15 - Pages
+		lineageTag: bea1f2f3-e327-5d02-a9ee-03e812c94cc3
+
+	measure 'P Fifties' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Fifties], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: 0
+		displayFolder: 15 - Pages
+		lineageTag: 7d3b7f0a-ffc9-5545-9996-c3bb0f6ce544
+
+	measure 'P Hundreds' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Hundreds], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: 0
+		displayFolder: 15 - Pages
+		lineageTag: 5d9600ca-3658-5ae8-ac44-c527f7bfdf30
+
+	measure 'P Fours' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Fours], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: ef886e48-6eda-5f3e-981e-1b739a1f1bc9
+
+	measure 'P Sixes' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Sixes], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n) + 0
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: de976ff1-502a-5c79-9258-8487178e8771
+
+	measure 'P Wickets' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Bowler Wickets], REMOVEFILTERS('Dim Player'), 'Fact Ball'[bowler] = n)
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: bd9a8671-633f-5da5-acae-177f9df7dc77
+
+	measure 'P Economy' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Economy Rate], REMOVEFILTERS('Dim Player'), 'Fact Ball'[bowler] = n)
+		formatString: 0.00
+		displayFolder: 15 - Pages
+		lineageTag: a895980c-2b06-52b6-a1e8-1a5f092aa9a8
+
+	measure 'P Bowling Average' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Bowling Average], REMOVEFILTERS('Dim Player'), 'Fact Ball'[bowler] = n)
+		formatString: 0.00
+		displayFolder: 15 - Pages
+		lineageTag: 79037ddd-f620-52ce-a6c0-f785eea2184b
+
+	measure 'P Runs vs Opponent' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE([Batter Runs], REMOVEFILTERS('Dim Player'), 'Fact Ball'[batter] = n, TREATAS(VALUES('Dim Opponent'[team_id]), 'Fact Ball'[team_bowling]))
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: 36b26171-a1aa-560a-aa97-3cbf4ee2b6c8
+
+	measure 'P Dismissals by Type' =
+			VAR n = [Sel Player]
+			RETURN CALCULATE(COUNTROWS('Fact Ball'), REMOVEFILTERS('Dim Player'), 'Fact Ball'[player_out] = n, KEEPFILTERS('Fact Ball'[is_wicket] = TRUE()))
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: 802717c8-4ed1-5f36-a4d1-125a76d78603
+
+	measure 'Rivalry Runs' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_id])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_id])
+			VAR v =
+			    CALCULATE([Batter Runs], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        FILTER(ALL('Fact Ball'[team_batting], 'Fact Ball'[team_bowling]),
+			            ('Fact Ball'[team_batting] = A && 'Fact Ball'[team_bowling] = B) || ('Fact Ball'[team_batting] = B && 'Fact Ball'[team_bowling] = A)))
+			VAR r = RANKX(ALL('Fact Ball'[batter]),
+			    CALCULATE([Batter Runs], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        FILTER(ALL('Fact Ball'[team_batting], 'Fact Ball'[team_bowling]),
+			            ('Fact Ball'[team_batting] = A && 'Fact Ball'[team_bowling] = B) || ('Fact Ball'[team_batting] = B && 'Fact Ball'[team_bowling] = A))), v, DESC)
+			RETURN IF(v > 0 && r <= 8, v)
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: 7534dc70-4c2e-575e-bfc1-38eb94167b5a
+
+	measure 'Rivalry Wickets' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_id])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_id])
+			VAR v =
+			    CALCULATE([Bowler Wickets], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        FILTER(ALL('Fact Ball'[team_batting], 'Fact Ball'[team_bowling]),
+			            ('Fact Ball'[team_batting] = A && 'Fact Ball'[team_bowling] = B) || ('Fact Ball'[team_batting] = B && 'Fact Ball'[team_bowling] = A)))
+			VAR r = RANKX(ALL('Fact Ball'[bowler]),
+			    CALCULATE([Bowler Wickets], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			        FILTER(ALL('Fact Ball'[team_batting], 'Fact Ball'[team_bowling]),
+			            ('Fact Ball'[team_batting] = A && 'Fact Ball'[team_bowling] = B) || ('Fact Ball'[team_batting] = B && 'Fact Ball'[team_bowling] = A))), v, DESC)
+			RETURN IF(v > 0 && r <= 8, v)
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: 5a3f96a4-cd17-5973-8585-539a369d2e9f
+
+	measure 'Rivalry Winner' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_id])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_id])
+			VAR t1 = SELECTEDVALUE('Fact Match'[team1])
+			VAR t2 = SELECTEDVALUE('Fact Match'[team2])
+			VAR w = SELECTEDVALUE('Fact Match'[match_winner])
+			RETURN IF((t1 = A && t2 = B) || (t1 = B && t2 = A), COALESCE(LOOKUPVALUE('Dim Match Winner'[team_name], 'Dim Match Winner'[team_id], w), "No result"))
+		displayFolder: 15 - Pages
+		lineageTag: e448be04-2de0-5746-b6e4-ea05cb46d1b5
+
+	measure 'H2H Header' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_name])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_name])
+			RETURN IF(ISBLANK(A) || ISBLANK(B), "HEAD-TO-HEAD   |   click Team A's jersey, then pick Team B", UPPER(A) & "  vs  " & UPPER(B))
+		displayFolder: 15 - Pages
+		lineageTag: 0ba2e803-d9c0-5065-b702-98a227b0f02e
+
+	measure 'Card H2H A Wins' =
+			VAR v = [H2H Matches]
+			RETURN IF(ISBLANK(v), "-", FORMAT([H2H Team A Wins] + 0, "0"))
+		displayFolder: 15 - Pages
+		lineageTag: 9622a418-21d5-5ee7-a293-4632ded446bf
+
+	measure 'Card H2H B Wins' =
+			VAR v = [H2H Matches]
+			RETURN IF(ISBLANK(v), "-", FORMAT([H2H Team B Wins] + 0, "0"))
+		displayFolder: 15 - Pages
+		lineageTag: 73b8718d-33ba-5965-8103-dea1070b3fe2
+
+	measure 'Venue Header' = "VENUES & TOSS   |   " & COALESCE(SELECTEDVALUE('Dim Venue'[venue]), "All grounds") & "   |   " & [Season Label]
+		displayFolder: 15 - Pages
+		lineageTag: dcc86d1e-e050-5639-8543-b5a7ea181a67
+
+	measure 'Phase Header' = "MATCH PHASES   |   " & COALESCE(SELECTEDVALUE('Dim Team'[team_name]), "All teams") & "   |   " & [Season Label]
+		displayFolder: 15 - Pages
+		lineageTag: 15a95300-55d7-5666-898d-e91c37403f0f
+
+	measure 'Ground Wins' = CALCULATE([Total Matches], KEEPFILTERS(NOT ISBLANK('Fact Match'[match_winner])))
+		formatString: #,##0
+		displayFolder: 15 - Pages
+		lineageTag: d1462b2c-019d-5c33-b956-48555a4c97f2
+
+	measure 'Title A Wins' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "RCB", 2, "SRH", 3, "MI", 4, "RPS", 5, "GL", 6, "KKR", 129, "CSK", 134, "RR", 252, "DC", 494, "PBKS", 614, "LSG", 615, "GT", 1068, "DCH", 1414, "KTK", 1419, "PWI", 3604, "RPS", "Team A") & " wins"
+		displayFolder: 09 - Head-to-Head
+		lineageTag: e612c439-3497-57df-bbd4-c66e0b085da4
+
+	measure 'Title B Wins' = SWITCH(SELECTEDVALUE('Dim Opponent'[team_id]), 1, "RCB", 2, "SRH", 3, "MI", 4, "RPS", 5, "GL", 6, "KKR", 129, "CSK", 134, "RR", 252, "DC", 494, "PBKS", 614, "LSG", 615, "GT", 1068, "DCH", 1414, "KTK", 1419, "PWI", 3604, "RPS", "Team B") & " wins"
+		displayFolder: 09 - Head-to-Head
+		lineageTag: 3d77a03c-3cfd-56ec-86cc-c5fc81c53c03
+
+	measure 'Title A Win Pct' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "RCB", 2, "SRH", 3, "MI", 4, "RPS", 5, "GL", 6, "KKR", 129, "CSK", 134, "RR", 252, "DC", 494, "PBKS", 614, "LSG", 615, "GT", 1068, "DCH", 1414, "KTK", 1419, "PWI", 3604, "RPS", "Team A") & " win %"
+		displayFolder: 09 - Head-to-Head
+		lineageTag: db5dd766-7cf4-5270-915d-489343afee15
+
+	measure 'H2H Wins by Winner' =
+			VAR A = SELECTEDVALUE('Dim Team'[team_id])
+			VAR B = SELECTEDVALUE('Dim Opponent'[team_id])
+			VAR w = SELECTEDVALUE('Dim Match Winner'[team_id])
+			RETURN
+			    IF(NOT ISBLANK(A) && NOT ISBLANK(B) && (w = A || w = B),
+			        CALCULATE([Total Matches], REMOVEFILTERS('Dim Team'), REMOVEFILTERS('Dim Opponent'),
+			            ('Fact Match'[team1] = A && 'Fact Match'[team2] = B) || ('Fact Match'[team1] = B && 'Fact Match'[team2] = A)))
+		displayFolder: 09 - Head-to-Head
+		lineageTag: da2a100b-077c-5e17-b36e-670854ac9b6e
+
+	measure 'Theme Tint' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#F7DEE2", 2, "#FDE9E0", 3, "#DBE6F2", 4, "#EBE9F3", 5, "#FBE6DE", 6, "#E3E0E8", 129, "#FEF8DC", 134, "#FCDFEE", 252, "#DFE5F1", 494, "#FCDFE0", 614, "#DBF3FB", 615, "#DFE1E8", 1414, "#EAE1EF", 1419, "#E0F2F3", "#E8EEFB")
+		displayFolder: 14 - Theme
+		lineageTag: ddb89d40-451e-4dee-a257-b53256703262
+
+	measure 'Theme Ink' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#960C22", 2, "#B64C1A", 3, "#003878", 4, "#534981", 5, "#A83B10", 6, "#2C1A46", 129, "#0B3D91", 134, "#B01464", 252, "#113576", 494, "#B2141B", 614, "#007CA8", 615, "#152144", 1414, "#50216B", 1419, "#17777E", "#0B1F5C")
+		displayFolder: 14 - Theme
+		lineageTag: 62ca8f7f-ea95-4fc5-8408-f3597fe11e1e
+
+	measure 'Theme Accent' = SWITCH(SELECTEDVALUE('Dim Team'[team_id]), 1, "#C9A227", 2, "#FFB400", 3, "#D1AB3E", 4, "#E94E8A", 5, "#12284C", 6, "#D4AF37", 129, "#0B3D91", 134, "#1D3C8F", 252, "#D71920", 494, "#C9A227", 614, "#F28C28", 615, "#C8A24A", 1414, "#F28C28", 1419, "#F28C28", "#F4A51C")
+		displayFolder: 14 - Theme
+		lineageTag: b58d0f5c-b0f0-4fd3-a8c2-7b0247dd5f01
+
+	measure 'Team B Primary' = SWITCH(SELECTEDVALUE('Dim Opponent'[team_id]), 1, "#C8102E", 2, "#F26522", 3, "#004BA0", 4, "#6F61AC", 5, "#E04F16", 6, "#3A225D", 129, "#F9CD05", 134, "#EA1A85", 252, "#17479E", 494, "#ED1B24", 614, "#00A6E0", 615, "#1C2C5B", 1414, "#6B2C8F", 1419, "#1F9FA8", "#F4A51C")
+		displayFolder: 10 - Colours
+		lineageTag: 3d1ca4d9-f7c8-46be-8e25-273a5510fd39
+
+	measure 'Team B Tint' = SWITCH(SELECTEDVALUE('Dim Opponent'[team_id]), 1, "#F7DEE2", 2, "#FDE9E0", 3, "#DBE6F2", 4, "#EBE9F3", 5, "#FBE6DE", 6, "#E3E0E8", 129, "#FEF8DC", 134, "#FCDFEE", 252, "#DFE5F1", 494, "#FCDFE0", 614, "#DBF3FB", 615, "#DFE1E8", 1414, "#EAE1EF", 1419, "#E0F2F3", "#FFF4D6")
+		displayFolder: 10 - Colours
+		lineageTag: 8f559902-afde-48fc-bad4-e4adb4a503d8
+
+	measure 'Team B Ink' = SWITCH(SELECTEDVALUE('Dim Opponent'[team_id]), 1, "#960C22", 2, "#B64C1A", 3, "#003878", 4, "#534981", 5, "#A83B10", 6, "#2C1A46", 129, "#0B3D91", 134, "#B01464", 252, "#113576", 494, "#B2141B", 614, "#007CA8", 615, "#152144", 1414, "#50216B", 1419, "#17777E", "#8A5A00")
+		displayFolder: 10 - Colours
+		lineageTag: ed41df16-16e8-4246-9641-972263e98bac
+
+	measure 'Team B Header Text' = SWITCH(SELECTEDVALUE('Dim Opponent'[team_id]), 1, "#FFFFFF", 2, "#FFFFFF", 3, "#FFFFFF", 4, "#FFFFFF", 5, "#FFFFFF", 6, "#FFFFFF", 129, "#0B1F5C", 134, "#FFFFFF", 252, "#FFFFFF", 494, "#FFFFFF", 614, "#FFFFFF", 615, "#FFFFFF", 1414, "#FFFFFF", 1419, "#FFFFFF", "#FFFFFF")
+		displayFolder: 10 - Colours
+		lineageTag: 103ac833-35e4-401d-85da-2d79862b718e
 
 	column Value
 		lineageTag: bfdbfb1f-d48d-4f20-ba63-1a536e2b7f9d

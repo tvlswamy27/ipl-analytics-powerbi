@@ -1,5 +1,5 @@
-expression WorkspaceDataPath = "C:\path\to\ipl-analytics-powerbi\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
-	lineageTag: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+expression DataFolder = "C:\path\to\ipl-analytics-powerbi\data\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: b8eddde3-ad46-5a12-9f1e-cbf24e42500e
 
 	annotation PBI_ResultType = Text
 
