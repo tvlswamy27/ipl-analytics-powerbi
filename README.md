@@ -126,20 +126,23 @@ To clone and run this project on your local machine:
 ---
 
 ## 📸 Dashboard Preview
-**Season Story** - High-level summary of IPL history and scoring trends.
-![Season Story](screenshots/season_story.png)
+**Season Stats** - High-level summary of IPL history and scoring trends.
+![Season Stats](screenshots/season_stats.png)
 
-**Team Room** - Franchise performance and head-to-head records.
-![Team Room](screenshots/team_room.png)
+**Team Stats** - Franchise performance; the whole page recolours to the selected team.
+![Team Stats](screenshots/team_stats.png)
 
-**Player Lab** - Individual batting and bowling profiles.
-![Player Lab](screenshots/player_lab.png)
+**Player Profile** - Individual batting and bowling profiles.
+![Player Profile](screenshots/player_profile.png)
+
+**Head-to-Head** - Any two franchises, each shown in its own colours.
+![Head-to-Head](screenshots/head_to_head.png)
 
 **Venues & Toss** - Ground scoring patterns and toss decision impacts.
 ![Venues & Toss](screenshots/venues_toss.png)
 
-**Ball-by-Ball** - Granular delivery-level and over-level insights.
-![Ball-by-Ball](screenshots/ball_by_ball.png)
+**Match Phases** - Over-level and phase-level (powerplay / middle / death) insights.
+![Match Phases](screenshots/match_phases.png)
 
 ---
 
