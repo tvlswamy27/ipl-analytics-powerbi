@@ -117,7 +117,7 @@ To clone and run this project on your local machine:
    Navigate to the `IPL_Analytics/` folder and double-click `IPL_Analytics.pbip` to open it in Power BI Desktop.
 3. **Configure the Data Path:**
    * In Power BI Desktop, go to **Home** > **Transform data** > **Edit parameters**.
-   * Update the `DataFolder` parameter to point to the `data/` folder on your local machine (e.g., `C:\YourFolder\ipl-analytics-powerbi\data\`). Ensure the path ends with a backslash `\`.
+   * Update the `DataFolder` parameter to point to the `data/` folder on your local machine (e.g., `C:\YourFolder\ipl-analytics-powerbi\data\`). Ensure the path ends with a backslash `\`. The value saved in the repo (`C:\path\to\ipl-analytics-powerbi\data\`) is the author's local path, so it will not exist on your machine and the first refresh fails until you change it.
 4. **Refresh the Model:**
    * Click **Apply Changes** and then click **Refresh** on the Home ribbon to load the CSV data into the model.
    * Verify that the visuals load on all six report pages.
